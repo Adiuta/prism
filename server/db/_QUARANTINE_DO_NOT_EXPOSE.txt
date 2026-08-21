@@ -1,0 +1,12 @@
+⚠️  QUARANTINED DATABASE DIRECTORY
+══════════════════════════════════
+
+This folder contains sensitive application data.
+DO NOT expose these files to the web or public access.
+DO NOT commit .db files to version control.
+DO NOT share these files with unauthorized parties.
+
+All passwords are hashed with bcrypt.
+Access is restricted to the backend server only.
+
+Created: 2026-08-21T09:33:42.252Z
