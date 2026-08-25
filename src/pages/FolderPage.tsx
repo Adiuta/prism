@@ -13,6 +13,8 @@ const channelGradients = [
   'linear-gradient(135deg, #e11d48, #f43f5e)',
 ];
 
+import './admin/AdminPages.css';
+
 const FolderPage: React.FC = () => {
   const { folderId } = useParams<{ folderId: string }>();
   const [folder, setFolder] = useState<any>(null);
@@ -63,17 +65,29 @@ const FolderPage: React.FC = () => {
           <p>No channels in this folder.</p>
         </div>
       ) : (
-        <div className="browse-grid">
+        <div className="channel-grid">
           {collections.map((col, i) => (
-            <div key={col._id} className="browse-card" style={{ animationDelay: `${i * 0.08}s`, cursor: 'pointer' }} onClick={() => navigate(`/channel/${col._id}`)}>
-              <div className="browse-card-bg" style={{ background: channelGradients[i % channelGradients.length] }} />
-              <div className="browse-card-overlay">
-                <div className="browse-card-icon">
-                  <div style={{ width: '48px', height: '48px', borderRadius: '50%', background: 'rgba(255,255,255,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '22px', fontWeight: 700, color: 'white', marginBottom: '8px' }}>{col.name.charAt(0)}</div>
+            <div key={col._id} className="channel-card" onClick={() => navigate(`/channel/${col._id}`)}>
+              <div 
+                className={`channel-card-banner ${!col.bannerImageUrl ? 'default-bg' : ''}`}
+                style={col.bannerImageUrl ? { backgroundImage: `url(${col.bannerImageUrl})` } : {}}
+              >
+                <div className={`channel-card-profile ${!col.profileImageUrl ? 'default-profile' : ''}`}>
+                  {col.profileImageUrl ? (
+                    <img src={col.profileImageUrl} alt={col.name} />
+                  ) : (
+                    <>{col.name ? col.name.charAt(0).toUpperCase() : '?'}</>
+                  )}
                 </div>
-                <div className="browse-card-label">CHANNEL</div>
-                <div className="browse-card-title">{col.name}</div>
-                {col.description && <div className="browse-card-viewers">{col.description}</div>}
+              </div>
+              <div className="channel-card-content">
+                <div className="channel-header-row">
+                  <h3>{col.name}</h3>
+                  <span className="channel-folder-badge">CHANNEL</span>
+                </div>
+                <p className="channel-description">
+                  {col.description ? col.description : 'Channel \u2022 Click to open'}
+                </p>
               </div>
             </div>
           ))}

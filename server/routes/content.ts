@@ -331,14 +331,17 @@ router.post('/collections/:id/follow', authMiddleware, async (req: AuthRequest, 
       return;
     }
 
-    // Add to followedCollections using $addToSet to avoid duplicates
-    await usersDb.update(
-      { _id: userId },
-      { $addToSet: { followedCollections: collectionId } }
-    );
+    // Fetch user and update array in memory
+    const user = await usersDb.findOne({ _id: userId });
+    const followedCollections = Array.isArray(user?.followedCollections) ? user.followedCollections : [];
+    if (!followedCollections.includes(collectionId)) {
+      followedCollections.push(collectionId);
+      await usersDb.update({ _id: userId }, { $set: { followedCollections } });
+    }
 
     res.json({ success: true, message: 'Collection followed successfully' });
   } catch (err) {
+    import('fs').then(fs => fs.writeFileSync('C:\\Users\\ThinkPad\\Documents\\code\\prism\\follow_error.txt', String(err) + '\n' + (err as Error).stack));
     console.error('Follow Error:', err); console.error(err); res.status(500).json({ error: 'Internal server error' });
   }
 });
@@ -354,11 +357,13 @@ router.post('/collections/:id/unfollow', authMiddleware, async (req: AuthRequest
       return;
     }
 
-    // Remove from followedCollections
-    await usersDb.update(
-      { _id: userId },
-      { $pull: { followedCollections: collectionId } }
-    );
+    // Fetch user and update array in memory
+    const user = await usersDb.findOne({ _id: userId });
+    let followedCollections = Array.isArray(user?.followedCollections) ? user.followedCollections : [];
+    if (followedCollections.includes(collectionId)) {
+      followedCollections = followedCollections.filter((id: string) => id !== collectionId);
+      await usersDb.update({ _id: userId }, { $set: { followedCollections } });
+    }
 
     res.json({ success: true, message: 'Collection unfollowed successfully' });
   } catch (err) {

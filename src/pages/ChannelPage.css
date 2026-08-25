@@ -3,143 +3,128 @@
 }
 
 /* Banner */
-.channel-banner {
-  position: relative;
+.channel-banner-container {
   width: 100%;
-  height: 220px;
-  border-radius: var(--radius-xl);
+  height: 200px;
+  border-radius: 16px;
   overflow: hidden;
   margin-bottom: 24px;
-  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+  background: linear-gradient(135deg, #1e1e24 0%, #111114 100%);
+  position: relative;
 }
 
-.channel-banner-overlay {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to top, rgba(15, 15, 15, 0.7) 0%, transparent 60%);
-  display: flex;
-  align-items: flex-end;
-  padding: 24px 32px;
-}
-
-.channel-banner-text {
-  font-size: 28px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
-  max-width: 600px;
-  text-transform: uppercase;
+.channel-banner-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 /* Channel Header */
-.channel-header {
+.channel-header-container {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
+  align-items: flex-start;
+  gap: 24px;
   margin-bottom: 24px;
-  padding: 0 4px;
+  padding: 0 16px;
 }
 
-.channel-header-left {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.channel-avatar-large {
-  width: 72px;
-  height: 72px;
-  border-radius: var(--radius-full);
-  background: linear-gradient(135deg, #f97316, #ef4444);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 28px;
-  font-weight: 800;
-  color: white;
+.channel-avatar-container {
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  overflow: hidden;
   flex-shrink: 0;
-  box-shadow: 0 4px 20px rgba(249, 115, 22, 0.3);
-}
-
-.channel-info-text h1 {
-  font-size: 22px;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.channel-info-text .verified-badge {
-  color: var(--accent-green);
-  font-size: 16px;
-}
-
-.channel-info-text .followers {
-  font-size: 14px;
-  color: var(--text-secondary);
-  margin-top: 2px;
-}
-
-.channel-header-actions {
-  display: flex;
-  gap: 10px;
-}
-
-.btn-follow {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 24px;
-  border-radius: var(--radius-full);
-  font-size: 14px;
-  font-weight: 600;
-  background: var(--accent-green);
-  color: #0f0f0f;
-  transition: all var(--transition-fast);
-}
-
-.btn-follow:hover {
-  background: var(--accent-green-hover);
-  transform: scale(1.03);
-  box-shadow: 0 4px 15px rgba(0, 200, 83, 0.3);
-}
-
-.btn-tip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 10px 20px;
-  border-radius: var(--radius-full);
-  font-size: 14px;
-  font-weight: 600;
-  background: var(--bg-card);
-  border: 1px solid var(--border-medium);
-  color: var(--text-primary);
-  transition: all var(--transition-fast);
-}
-
-.btn-tip:hover {
-  background: var(--bg-card-hover);
-  border-color: var(--border-strong);
-}
-
-.btn-more {
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radius-full);
+  background: linear-gradient(135deg, #2196f3, #00e676);
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--bg-card);
-  border: 1px solid var(--border-medium);
-  color: var(--text-secondary);
-  transition: all var(--transition-fast);
+  font-size: 64px;
+  font-weight: 700;
+  color: white;
+  margin-top: -40px; /* Overlap banner slightly, or just be below it. Youtube puts it below, so let's remove overlap. */
 }
 
-.btn-more:hover {
-  background: var(--bg-card-hover);
-  color: var(--text-primary);
+/* Actually, in modern Youtube, avatar is just in the layout, no negative margin needed. */
+.channel-avatar-container {
+  margin-top: 0;
+  border: 2px solid transparent;
+}
+
+.channel-profile-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.channel-info-container {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  flex: 1;
+  padding-top: 12px;
+}
+
+.channel-title-yt {
+  font-size: 36px;
+  font-weight: 700;
+  margin: 0 0 4px 0;
+  color: #fff;
+  line-height: 1.2;
+}
+
+.channel-stats-yt {
+  font-size: 14px;
+  color: #aaa;
+  margin-bottom: 12px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.channel-desc-yt {
+  font-size: 14px;
+  color: #aaa;
+  margin-bottom: 16px;
+  line-height: 1.4;
+  max-width: 600px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.channel-actions-yt {
+  display: flex;
+  gap: 12px;
+}
+
+.btn-subscribe-yt {
+  background: #fff;
+  color: #0f0f0f;
+  border: none;
+  border-radius: 18px;
+  padding: 0 16px;
+  height: 36px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+.btn-subscribe-yt:hover {
+  background: #e5e5e5;
+}
+
+.btn-subscribe-yt.subscribed {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+.btn-subscribe-yt.subscribed:hover {
+  background: rgba(255, 255, 255, 0.2);
 }
 
 /* Tabs */

@@ -3,8 +3,8 @@ import { useNotification } from '../../contexts/NotificationContext';
 import { io } from 'socket.io-client';
 import './AdminPages.css';
 
-interface Folder { _id: string; name: string; }
-interface Collection { _id: string; folderId: string; name: string; }
+interface Folder { _id: string; name: string; description?: string; profileImageUrl?: string; bannerImageUrl?: string; }
+interface Collection { _id: string; folderId: string; name: string; description?: string; profileImageUrl?: string; bannerImageUrl?: string; }
 interface Season { _id: string; collectionId: string; name: string; }
 interface Video { _id: string; collectionId: string; seasonId?: string; title: string; filename: string; duration: string; }
 
@@ -37,8 +37,11 @@ const AdminContentPage: React.FC = () => {
     type: 'folder' | 'collection' | 'season';
     id: string;
     name: string;
+    description?: string;
     bannerFile?: File | null;
     profileFile?: File | null;
+    existingBanner?: string;
+    existingProfile?: string;
   } | null>(null);
 
   
@@ -169,28 +172,32 @@ const AdminContentPage: React.FC = () => {
         'Content-Type': 'application/json',
         ...(token ? { Authorization: `Bearer ${token}` } : {})
       };
+      const formDataHeaders = token ? { Authorization: `Bearer ${token}` } : {};
 
-      // Rename
-      if (editConfig.name) {
-        let endpoint = '';
-        if (editConfig.type === 'folder') endpoint = `/api/admin/folders/${editConfig.id}`;
-        if (editConfig.type === 'collection') endpoint = `/api/admin/collections/${editConfig.id}`;
-        if (editConfig.type === 'season') endpoint = `/api/admin/seasons/${editConfig.id}`;
-        
-        await fetch(endpoint, {
-          method: 'PUT',
-          headers,
-          body: JSON.stringify({ name: editConfig.name.trim() })
-        });
+      let endpoint = '';
+      if (editConfig.type === 'folder') endpoint = `/api/admin/folders/${editConfig.id}`;
+      if (editConfig.type === 'collection') endpoint = `/api/admin/collections/${editConfig.id}`;
+      if (editConfig.type === 'season') endpoint = `/api/admin/seasons/${editConfig.id}`;
+      
+      const bodyPayload: any = { name: editConfig.name.trim() };
+      if (editConfig.type === 'folder' || editConfig.type === 'collection') {
+        bodyPayload.description = editConfig.description;
       }
 
-      // Upload Images (only for collections)
-      if (editConfig.type === 'collection') {
-        const formDataHeaders = token ? { Authorization: `Bearer ${token}` } : {};
+      await fetch(endpoint, {
+        method: 'PUT',
+        headers,
+        body: JSON.stringify(bodyPayload)
+      });
+
+      // Upload Images
+      if (editConfig.type === 'collection' || editConfig.type === 'folder') {
+        const baseEndpoint = editConfig.type === 'collection' ? `/api/admin/collections/${editConfig.id}` : `/api/admin/folders/${editConfig.id}`;
+        
         if (editConfig.profileFile) {
           const fd = new FormData();
           fd.append('profile', editConfig.profileFile);
-          await fetch(`/api/admin/collections/${editConfig.id}/profile`, {
+          await fetch(`${baseEndpoint}/profile`, {
             method: 'POST',
             headers: formDataHeaders,
             body: fd
@@ -199,7 +206,7 @@ const AdminContentPage: React.FC = () => {
         if (editConfig.bannerFile) {
           const fd = new FormData();
           fd.append('banner', editConfig.bannerFile);
-          await fetch(`/api/admin/collections/${editConfig.id}/banner`, {
+          await fetch(`${baseEndpoint}/banner`, {
             method: 'POST',
             headers: formDataHeaders,
             body: fd
@@ -225,42 +232,81 @@ const AdminContentPage: React.FC = () => {
     if (!editConfig || !editConfig.isOpen) return null;
     return (
       <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.8)', zIndex: 1100, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div className="admin-modal-custom" style={{ maxWidth: '400px' }}>
+        <div className="admin-modal-custom" style={{ maxWidth: '500px' }}>
           <div className="admin-modal-header-custom">
-            <h3>Edit {editConfig.type.charAt(0).toUpperCase() + editConfig.type.slice(1)}</h3>
-            <button className="admin-icon-btn" onClick={() => setEditConfig(null)}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+            <h3>Edit {editConfig.type.charAt(0).toUpperCase() + editConfig.type.slice(1)}: {editConfig.name}</h3>
+            <button className="admin-icon-btn" onClick={() => setEditConfig(null)}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            </button>
           </div>
-          <div className="admin-modal-body-custom" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <div className="admin-modal-body-custom" style={{ display: 'flex', flexDirection: 'column', gap: '20px', maxHeight: '70vh', overflowY: 'auto' }}>
             <div>
               <label style={{ display: 'block', marginBottom: '8px', color: '#ccc', fontSize: '12px' }}>Name</label>
               <input 
                 type="text" 
                 className="admin-form-input" 
-                placeholder="Name"
                 value={editConfig.name}
                 onChange={e => setEditConfig({...editConfig, name: e.target.value})}
                 style={{ width: '100%', boxSizing: 'border-box' }}
               />
             </div>
             
-            {editConfig.type === 'collection' && (
+            {(editConfig.type === 'collection' || editConfig.type === 'folder') && (
               <>
                 <div>
-                  <label style={{ display: 'block', marginBottom: '8px', color: '#ccc', fontSize: '12px' }}>Profile Image</label>
-                  <input 
-                    type="file" 
-                    accept="image/*"
-                    onChange={e => setEditConfig({...editConfig, profileFile: e.target.files?.[0] || null})}
-                    style={{ color: '#fff' }}
-                  />
+                  <label style={{ display: 'block', marginBottom: '8px', color: '#ccc', fontSize: '12px' }}>Banner Image (Click to upload)</label>
+                  <div style={{ position: 'relative', cursor: 'pointer' }}>
+                    <img 
+                      src={editConfig.bannerFile ? URL.createObjectURL(editConfig.bannerFile) : (editConfig.existingBanner || 'https://via.placeholder.com/600x200?text=Upload+Banner')} 
+                      style={{ width: '100%', height: '140px', borderRadius: '8px', objectFit: 'cover', border: '1px solid rgba(255,255,255,0.1)' }}
+                    />
+                    <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.4)', opacity: 0, transition: 'opacity 0.2s', borderRadius: '8px' }} onMouseEnter={e => e.currentTarget.style.opacity = '1'} onMouseLeave={e => e.currentTarget.style.opacity = '0'}>
+                      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                    </div>
+                    <input 
+                      type="file" 
+                      accept="image/*"
+                      onChange={e => setEditConfig({...editConfig, bannerFile: e.target.files?.[0] || null})}
+                      style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer', width: '100%', height: '100%' }}
+                      title="Upload Banner Image"
+                    />
+                  </div>
                 </div>
+
                 <div>
-                  <label style={{ display: 'block', marginBottom: '8px', color: '#ccc', fontSize: '12px' }}>Banner Image</label>
-                  <input 
-                    type="file" 
-                    accept="image/*"
-                    onChange={e => setEditConfig({...editConfig, bannerFile: e.target.files?.[0] || null})}
-                    style={{ color: '#fff' }}
+                  <label style={{ display: 'block', marginBottom: '8px', color: '#ccc', fontSize: '12px' }}>Profile Photo (Click to upload)</label>
+                  <div className={`default-profile ${!editConfig.profileFile && !editConfig.existingProfile ? '' : ''}`} style={{ position: 'relative', width: '70px', height: '70px', cursor: 'pointer', borderRadius: '50%', overflow: 'hidden', border: '2px solid rgba(255,255,255,0.1)' }}>
+                    {editConfig.profileFile ? (
+                      <img src={URL.createObjectURL(editConfig.profileFile)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    ) : editConfig.existingProfile ? (
+                      <img src={editConfig.existingProfile} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    ) : (
+                      <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#2196f3', color: '#fff', fontSize: '28px', fontWeight: 600 }}>
+                        {editConfig.name ? editConfig.name.charAt(0).toUpperCase() : '?'}
+                      </div>
+                    )}
+                    <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.4)', opacity: 0, transition: 'opacity 0.2s' }} onMouseEnter={e => e.currentTarget.style.opacity = '1'} onMouseLeave={e => e.currentTarget.style.opacity = '0'}>
+                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                    </div>
+                    <input 
+                      type="file" 
+                      accept="image/*"
+                      onChange={e => setEditConfig({...editConfig, profileFile: e.target.files?.[0] || null})}
+                      style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer', width: '100%', height: '100%' }}
+                      title="Upload Profile Photo"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', marginBottom: '8px', color: '#ccc', fontSize: '12px' }}>About (Description)</label>
+                  <textarea 
+                    className="admin-form-input" 
+                    rows={4}
+                    value={editConfig.description || ''}
+                    onChange={e => setEditConfig({...editConfig, description: e.target.value})}
+                    style={{ width: '100%', boxSizing: 'border-box', resize: 'vertical' }}
+                    placeholder="Provide a description..."
                   />
                 </div>
               </>
@@ -575,22 +621,25 @@ const AdminContentPage: React.FC = () => {
         <div className="admin-loading">Loading folders...</div>
       ) : (
         <>
-          <div className="admin-grid-layout">
+          <div className="channel-grid">
             {folders.map(f => (
-              <div key={f._id} className="admin-card-elegant" onClick={() => handleFolderClick(f)}>
-                <div className="admin-card-actions">
-                  <button className="admin-btn-icon" onClick={(e) => { e.stopPropagation(); setEditConfig({ isOpen: true, type: 'folder', id: f._id, name: f.name }); }} title="Edit Folder" style={{ background: '#2a2a2a', padding: '6px', borderRadius: '8px', marginRight: '8px' }}>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+              <div key={f._id} className="channel-card" onClick={() => handleFolderClick(f)} style={{ position: 'relative' }}>
+                <div className="admin-card-actions" style={{ position: 'absolute', top: '12px', right: '12px', zIndex: 10 }}>
+                  <button className="admin-btn-icon" onClick={(e) => { e.stopPropagation(); setEditConfig({ isOpen: true, type: 'folder', id: f._id, name: f.name, description: f.description, existingProfile: f.profileImageUrl, existingBanner: f.bannerImageUrl }); }} title="Edit Folder" style={{ background: 'rgba(0,0,0,0.6)', padding: '6px', borderRadius: '8px', marginRight: '8px', backdropFilter: 'blur(4px)' }}>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
                   </button>
-                  <button className="admin-btn-icon danger" onClick={(e) => deleteFolder(f._id, e)} title="Delete Folder" style={{ background: '#2a2a2a', padding: '6px', borderRadius: '8px' }}>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                  <button className="admin-btn-icon danger" onClick={(e) => deleteFolder(f._id, e)} title="Delete Folder" style={{ background: 'rgba(255, 68, 68, 0.8)', padding: '6px', borderRadius: '8px', backdropFilter: 'blur(4px)' }}>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
                   </button>
                 </div>
-                <div className="admin-card-icon" style={{ background: 'rgba(0, 230, 118, 0.1)', color: '#00e676' }}>
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+
+                <div 
+                  className={`channel-card-banner ${!f.bannerImageUrl ? 'default-bg' : ''}`}
+                  style={f.bannerImageUrl ? { backgroundImage: `url(${f.bannerImageUrl})`, backgroundSize: 'cover', backgroundPosition: 'center' } : {}}
+                />
+                <div className="channel-card-content" style={{ textAlign: 'center', paddingTop: '24px', paddingBottom: '24px', display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '80px', boxSizing: 'border-box' }}>
+                  <h3 style={{ margin: 0, fontSize: '18px' }}>{f.name}</h3>
                 </div>
-                <h3>{f.name}</h3>
-                <p>Folder &bull; Click to open</p>
               </div>
             ))}
           </div>
@@ -622,22 +671,38 @@ const AdminContentPage: React.FC = () => {
         <div className="admin-loading">Loading channels...</div>
       ) : (
         <>
-        <div className="admin-grid-layout">
+        <div className="channel-grid">
           {collections.map(c => (
-            <div key={c._id} className="admin-card-elegant" onClick={() => handleCollectionClick(c)}>
-              <div className="admin-card-actions">
-                <button className="admin-btn-icon" onClick={(e) => { e.stopPropagation(); setEditConfig({ isOpen: true, type: 'collection', id: c._id, name: c.name }); }} title="Edit Channel" style={{ background: '#2a2a2a', padding: '6px', borderRadius: '8px', marginRight: '8px' }}>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-                  </button>
-                  <button className="admin-btn-icon danger" onClick={(e) => deleteCollection(c._id, e)} title="Delete Channel" style={{ background: '#2a2a2a', padding: '6px', borderRadius: '8px' }}>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+            <div key={c._id} className="channel-card" onClick={() => handleCollectionClick(c)} style={{ position: 'relative' }}>
+              <div className="admin-card-actions" style={{ position: 'absolute', top: '12px', right: '12px', zIndex: 10 }}>
+                <button className="admin-btn-icon" onClick={(e) => { e.stopPropagation(); setEditConfig({ isOpen: true, type: 'collection', id: c._id, name: c.name, description: c.description, existingProfile: c.profileImageUrl, existingBanner: c.bannerImageUrl }); }} title="Edit Channel" style={{ background: 'rgba(0,0,0,0.6)', padding: '6px', borderRadius: '8px', marginRight: '8px', backdropFilter: 'blur(4px)' }}>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                </button>
+                <button className="admin-btn-icon danger" onClick={(e) => deleteCollection(c._id, e)} title="Delete Channel" style={{ background: 'rgba(255, 68, 68, 0.8)', padding: '6px', borderRadius: '8px', backdropFilter: 'blur(4px)' }}>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
                 </button>
               </div>
-              <div className="admin-card-icon">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect></svg>
+
+              <div 
+                className={`channel-card-banner ${!c.bannerImageUrl ? 'default-bg' : ''}`}
+                style={c.bannerImageUrl ? { backgroundImage: `url(${c.bannerImageUrl})`, backgroundSize: 'cover', backgroundPosition: 'center' } : {}}
+              >
+                <div className={`channel-card-profile ${!c.profileImageUrl ? 'default-profile' : ''}`}>
+                  {c.profileImageUrl ? (
+                    <img src={c.profileImageUrl} alt={c.name} />
+                  ) : (
+                    <>{c.name ? c.name.charAt(0).toUpperCase() : '?'}</>
+                  )}
+                </div>
               </div>
-              <h3>{c.name}</h3>
-              <p>Channel &bull; Click to open</p>
+              <div className="channel-card-content">
+                <div className="channel-header-row">
+                  <h3>{c.name}</h3>
+                </div>
+                <p className="channel-description">
+                  {c.description ? c.description : 'Click to open channel contents'}
+                </p>
+              </div>
             </div>
           ))}
         </div>
@@ -698,22 +763,31 @@ const AdminContentPage: React.FC = () => {
           No playlists created. Standalone videos will appear below.
         </div>
       ) : (
-        <div className="admin-grid-layout">
+        <div className="channel-grid">
           {seasons.map(s => (
-            <div key={s._id} className="admin-card-elegant" onClick={() => handleSeasonClick(s)}>
-              <div className="admin-card-actions">
-                <button className="admin-btn-icon" onClick={(e) => { e.stopPropagation(); setEditConfig({ isOpen: true, type: 'season', id: s._id, name: s.name }); }} title="Edit Playlist" style={{ background: '#2a2a2a', padding: '6px', borderRadius: '8px', marginRight: '8px' }}>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+            <div key={s._id} className="channel-card" onClick={() => handleSeasonClick(s)}>
+              <div className="admin-card-actions" style={{ position: 'absolute', top: '12px', right: '12px', zIndex: 10 }}>
+                <button className="admin-btn-icon" onClick={(e) => { e.stopPropagation(); setEditConfig({ isOpen: true, type: 'season', id: s._id, name: s.name }); }} title="Edit Playlist" style={{ background: 'rgba(0,0,0,0.6)', padding: '6px', borderRadius: '8px', marginRight: '8px', backdropFilter: 'blur(4px)' }}>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
                 </button>
-                <button className="admin-btn-icon danger" onClick={(e) => deleteSeason(s._id, e)} title="Delete Playlist" style={{ background: '#2a2a2a', padding: '6px', borderRadius: '8px' }}>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                <button className="admin-btn-icon danger" onClick={(e) => deleteSeason(s._id, e)} title="Delete Playlist" style={{ background: 'rgba(255, 68, 68, 0.8)', padding: '6px', borderRadius: '8px', backdropFilter: 'blur(4px)' }}>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
                 </button>
               </div>
-              <div className="admin-card-icon" style={{ background: 'rgba(179, 136, 255, 0.1)', color: '#b388ff' }}>
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polygon points="14 2 18 6 7 17 3 17 3 13 14 2"></polygon><line x1="3" y1="22" x2="21" y2="22"></line></svg>
+
+              <div className="channel-card-banner default-bg">
+                <div className="channel-card-profile default-profile">
+                  <>{s.name ? s.name.charAt(0).toUpperCase() : '?'}</>
+                </div>
               </div>
-              <h3>{s.name}</h3>
-              <p>Playlist &bull; Click to open</p>
+              <div className="channel-card-content">
+                <div className="channel-header-row">
+                  <h3>{s.name}</h3>
+                </div>
+                <p className="channel-description">
+                  Playlist &bull; Click to open
+                </p>
+              </div>
             </div>
           ))}
         </div>
@@ -810,24 +884,27 @@ const AdminContentPage: React.FC = () => {
 
 
   return (
-    <div className="admin-dashboard fade-in">
-      <div className="admin-header">
-        <h1 className="admin-title" style={{ display: 'flex', alignItems: 'center' }}>
-          Admin Dashboard 
-          <span className="quarantine-badge">QUARANTINED ZONE</span>
-        </h1>
-        {level === 1 && <p className="admin-subtitle" style={{ marginTop: '24px' }}>Manage Content</p>}
-      </div>
+    <>
+      <div className="admin-dashboard fade-in">
+        <div className="admin-header">
+          <h1 className="admin-title" style={{ display: 'flex', alignItems: 'center' }}>
+            Admin Dashboard 
+            <span className="quarantine-badge">QUARANTINED ZONE</span>
+          </h1>
+          {level === 1 && <p className="admin-subtitle" style={{ marginTop: '24px' }}>Manage Content</p>}
+        </div>
 
-      {level === 1 && renderLevel1()}
-      {level === 2 && renderLevel2()}
-      {level === 3 && renderLevel3()}
-      {level === 4 && renderLevel4()}
+        {level === 1 && renderLevel1()}
+        {level === 2 && renderLevel2()}
+        {level === 3 && renderLevel3()}
+        {level === 4 && renderLevel4()}
+      </div>
+      
       {renderUploadModal()}
       {renderPromptModal()}
       {renderEditModal()}
       <input type="file" ref={fileInputRef} onChange={handleFileSelect} multiple accept="video/*" style={{ display: 'none' }} />
-    </div>
+    </>
   );
 };
 

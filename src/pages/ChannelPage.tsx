@@ -9,6 +9,40 @@ const ChannelPage: React.FC = () => {
   const [channel, setChannel] = useState<any>(null);
   const [videos, setVideos] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isSubscribed, setIsSubscribed] = useState(false);
+
+  const handleSubscribe = async () => {
+    if (!id) return;
+    
+    const previousState = isSubscribed;
+    setIsSubscribed(!isSubscribed);
+    
+    try {
+      const token = localStorage.getItem('prism_token') || sessionStorage.getItem('prism_token');
+      if (!token) {
+        alert("Please login to subscribe.");
+        setIsSubscribed(previousState);
+        return;
+      }
+
+      const headers: Record<string, string> = { Authorization: `Bearer ${token}` };
+      const endpoint = previousState ? `/api/content/collections/${id}/unfollow` : `/api/content/collections/${id}/follow`;
+      
+      const res = await fetch(endpoint, { method: 'POST', headers });
+      if (res.ok) {
+        window.dispatchEvent(new Event('prism-follow-changed'));
+      } else {
+        const errorMsg = await res.text();
+        console.error("Subscribe failed:", errorMsg);
+        alert(`Subscribe failed: ${res.statusText}`);
+        setIsSubscribed(previousState);
+      }
+    } catch (err) {
+      console.error('Failed to toggle subscription', err);
+      alert("Network error. Could not subscribe.");
+      setIsSubscribed(previousState);
+    }
+  };
 
   useEffect(() => {
     const fetchChannelData = async () => {
@@ -18,9 +52,10 @@ const ChannelPage: React.FC = () => {
         const token = localStorage.getItem('prism_token') || sessionStorage.getItem('prism_token');
         const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
         
-        const [channelRes, videosRes] = await Promise.all([
+        const [channelRes, videosRes, followedRes] = await Promise.all([
           fetch(`/api/content/collections/${id}`, { headers }),
-          fetch(`/api/content/collections/${id}/videos`, { headers })
+          fetch(`/api/content/collections/${id}/videos`, { headers }),
+          fetch(`/api/content/followed-collections`, { headers })
         ]);
 
         if (channelRes.ok) {
@@ -30,6 +65,10 @@ const ChannelPage: React.FC = () => {
         if (videosRes.ok) {
           const data = await videosRes.json();
           setVideos(data);
+        }
+        if (followedRes.ok) {
+          const data = await followedRes.json();
+          setIsSubscribed(data.some((c: any) => c._id === id));
         }
       } catch (err) {
         console.error(err);
@@ -51,26 +90,52 @@ const ChannelPage: React.FC = () => {
   return (
     <div className="channel-page" style={{ animation: 'fadeIn 0.4s ease' }}>
       {/* Channel Header Banner */}
-      <div className="channel-banner">
-        {/* Placeholder banner */}
+      <div className="channel-banner-container">
+        {channel.bannerImageUrl ? (
+          <img src={channel.bannerImageUrl} className="channel-banner-image" alt="Banner" />
+        ) : (
+          <div className="channel-banner-image" style={{ background: 'linear-gradient(135deg, #1e1e24 0%, #111114 100%)' }} />
+        )}
       </div>
 
-      {/* Channel Info Section */}
-      <div className="channel-info-section">
-        <div className="channel-avatar">
-          {channel.name ? channel.name.charAt(0) : 'U'}
+      {/* Channel Header */}
+      <div className="channel-header-container">
+        <div className="channel-avatar-container">
+          {channel.profileImageUrl ? (
+            <img src={channel.profileImageUrl} className="channel-profile-image" alt={channel.name} />
+          ) : (
+            <>{channel.name ? channel.name.charAt(0).toUpperCase() : '?'}</>
+          )}
         </div>
-        <div className="channel-details">
-          <div className="channel-title">{channel.name}</div>
-          <div className="channel-handle">
-            @{channel.name.replace(/\s+/g, "").toLowerCase()} • {videos.length} videos
+        
+        <div className="channel-info-container">
+          <h1 className="channel-title-yt">{channel.name}</h1>
+          <div className="channel-stats-yt">
+            <span>@{channel.name.replace(/\s+/g, "").toLowerCase()}</span>
+            <span>•</span>
+            <span>{videos.length} videos</span>
           </div>
-          <div className="channel-description">
+          <div className="channel-desc-yt">
             {channel.description || "No description provided."}
           </div>
-        </div>
-        <div className="channel-subscribe-btn">
-          <button>Subscribe</button>
+          <div className="channel-actions-yt">
+            <button 
+              className={`btn-subscribe-yt ${isSubscribed ? 'subscribed' : ''}`}
+              onClick={handleSubscribe}
+            >
+              {isSubscribed ? (
+                <>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ marginRight: '6px' }}>
+                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                    <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                  </svg>
+                  Subscribed
+                </>
+              ) : (
+                'Subscribe'
+              )}
+            </button>
+          </div>
         </div>
       </div>
 

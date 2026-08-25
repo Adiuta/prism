@@ -148,7 +148,7 @@ router.post('/folders', async (req: AuthRequest, res: Response) => {
 router.put('/folders/:id', async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
-    const { name } = req.body;
+    const { name, description } = req.body;
     if (!name || typeof name !== 'string' || !name.trim()) {
       res.status(400).json({ error: 'Valid folder name is required.' });
       return;
@@ -160,7 +160,10 @@ router.put('/folders/:id', async (req: AuthRequest, res: Response) => {
       return;
     }
 
-    const numReplaced = await foldersDb.update({ _id: id }, { $set: { name: name.trim() } }, {});
+    const updateFields: any = { name: name.trim() };
+    if (description !== undefined) updateFields.description = description;
+
+    const numReplaced = await foldersDb.update({ _id: id }, { $set: updateFields }, {});
     if (numReplaced === 0) {
       res.status(404).json({ error: 'Folder not found.' });
       return;
@@ -942,13 +945,13 @@ router.post('/collections/:id/profile', channelUpload.single('profile'), async (
     if (!req.file) return res.status(400).json({ error: 'No image file provided' });
 
     // Delete old profile image if exists
-    if (col.profileUrl) {
-      const oldPath = path.join(__dirname, '..', col.profileUrl.replace('/uploads/', 'uploads/'));
+    if (col.profileImageUrl) {
+      const oldPath = path.join(__dirname, '..', col.profileImageUrl.replace('/uploads/', 'uploads/'));
       if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
     }
 
-    const profileUrl = '/uploads/channels/' + req.file.filename;
-    await collectionsDb.update({ _id: id }, { $set: { profileUrl } }, {});
+    const profileImageUrl = '/uploads/channels/' + req.file.filename;
+    await collectionsDb.update({ _id: id }, { $set: { profileImageUrl } }, {});
     const updated = await collectionsDb.findOne({ _id: id });
     res.json(updated);
   } catch (err) {
@@ -967,14 +970,62 @@ router.post('/collections/:id/banner', channelUpload.single('banner'), async (re
     if (!req.file) return res.status(400).json({ error: 'No image file provided' });
 
     // Delete old banner image if exists
-    if (col.bannerUrl) {
-      const oldPath = path.join(__dirname, '..', col.bannerUrl.replace('/uploads/', 'uploads/'));
+    if (col.bannerImageUrl) {
+      const oldPath = path.join(__dirname, '..', col.bannerImageUrl.replace('/uploads/', 'uploads/'));
       if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
     }
 
-    const bannerUrl = '/uploads/channels/' + req.file.filename;
-    await collectionsDb.update({ _id: id }, { $set: { bannerUrl } }, {});
+    const bannerImageUrl = '/uploads/channels/' + req.file.filename;
+    await collectionsDb.update({ _id: id }, { $set: { bannerImageUrl } }, {});
     const updated = await collectionsDb.findOne({ _id: id });
+    res.json(updated);
+  } catch (err) {
+    console.error('Banner upload error:', err);
+    res.status(500).json({ error: 'Failed to upload banner image.' });
+  }
+});
+
+// POST /api/admin/folders/:id/profile - Upload folder profile image
+router.post('/folders/:id/profile', channelUpload.single('profile'), async (req: any, res: Response) => {
+  try {
+    const { id } = req.params;
+    const folder = await foldersDb.findOne({ _id: id });
+    if (!folder) return res.status(404).json({ error: 'Folder not found' });
+
+    if (!req.file) return res.status(400).json({ error: 'No image file provided' });
+
+    if (folder.profileImageUrl) {
+      const oldPath = path.join(__dirname, '..', folder.profileImageUrl.replace('/uploads/', 'uploads/'));
+      if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
+    }
+
+    const profileImageUrl = '/uploads/channels/' + req.file.filename;
+    await foldersDb.update({ _id: id }, { $set: { profileImageUrl } }, {});
+    const updated = await foldersDb.findOne({ _id: id });
+    res.json(updated);
+  } catch (err) {
+    console.error('Profile upload error:', err);
+    res.status(500).json({ error: 'Failed to upload profile image.' });
+  }
+});
+
+// POST /api/admin/folders/:id/banner - Upload folder banner image
+router.post('/folders/:id/banner', channelUpload.single('banner'), async (req: any, res: Response) => {
+  try {
+    const { id } = req.params;
+    const folder = await foldersDb.findOne({ _id: id });
+    if (!folder) return res.status(404).json({ error: 'Folder not found' });
+
+    if (!req.file) return res.status(400).json({ error: 'No image file provided' });
+
+    if (folder.bannerImageUrl) {
+      const oldPath = path.join(__dirname, '..', folder.bannerImageUrl.replace('/uploads/', 'uploads/'));
+      if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
+    }
+
+    const bannerImageUrl = '/uploads/channels/' + req.file.filename;
+    await foldersDb.update({ _id: id }, { $set: { bannerImageUrl } }, {});
+    const updated = await foldersDb.findOne({ _id: id });
     res.json(updated);
   } catch (err) {
     console.error('Banner upload error:', err);

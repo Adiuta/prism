@@ -37,6 +37,9 @@ export async function initSecureDB() {
       
       DEFINE TABLE folder SCHEMAFULL;
       DEFINE FIELD name ON folder TYPE string;
+      DEFINE FIELD description ON folder TYPE option<string>;
+      DEFINE FIELD profileImageUrl ON folder TYPE option<string>;
+      DEFINE FIELD bannerImageUrl ON folder TYPE option<string>;
       DEFINE FIELD createdAt ON folder TYPE datetime DEFAULT time::now();
       
       DEFINE TABLE collection SCHEMAFULL;
@@ -104,6 +107,7 @@ class SurrealAdapter {
    */
   private extractRecordId(query: any): string | null {
     if (!query || !query._id) return null;
+    if (typeof query._id === 'object') return null; // e.g. { $in: [...] }
     const val = String(query._id);
     // Already a full record ID like "folder:abc123"
     if (val.includes(':')) return val;
@@ -122,30 +126,32 @@ class SurrealAdapter {
     let varIdx = 0;
 
     for (const [key, value] of Object.entries(query)) {
-      // Skip _id — handled separately via extractRecordId
-      if (key === '_id') continue;
+      // Map _id to id for SurrealDB queries
+      const dbKey = key === '_id' ? 'id' : key;
+      // Skip simple _id since extractRecordId handles it for direct record access
+      if (key === '_id' && typeof value !== 'object') continue;
 
       if (typeof value === 'object' && value !== null) {
         const obj = value as any;
         if ('$in' in obj) {
           const vName = `v${varIdx++}`;
-          conditions.push(`${key} IN $${vName}`);
+          conditions.push(`${dbKey} IN $${vName}`);
           vars[vName] = obj.$in;
         } else if ('$exists' in obj) {
           if (obj.$exists === false || obj.$exists === 'false') {
             // Field does not exist or is NONE/null
-            conditions.push(`(${key} IS NONE OR ${key} IS NULL)`);
+            conditions.push(`(${dbKey} IS NONE OR ${dbKey} IS NULL)`);
           } else {
-            conditions.push(`(${key} IS NOT NONE AND ${key} IS NOT NULL)`);
+            conditions.push(`(${dbKey} IS NOT NONE AND ${dbKey} IS NOT NULL)`);
           }
         } else if ('$ne' in obj) {
           const vName = `v${varIdx++}`;
-          conditions.push(`${key} != $${vName}`);
+          conditions.push(`${dbKey} != $${vName}`);
           vars[vName] = obj.$ne;
         }
       } else {
         const vName = `v${varIdx++}`;
-        conditions.push(`${key} = $${vName}`);
+        conditions.push(`${dbKey} = $${vName}`);
         vars[vName] = value;
       }
     }
@@ -268,12 +274,31 @@ class SurrealAdapter {
       }
     }
     
+    // Handle $addToSet / $push operator
+    if (updateOp.$addToSet || updateOp.$push) {
+      const op = updateOp.$addToSet || updateOp.$push;
+      for (const [field, value] of Object.entries(op)) {
+        const pushVar = 'pushVal';
+        if (updateOp.$addToSet) {
+          result = await db.query(
+            `UPDATE ${target} SET ${field} = array::distinct(array::concat(${field} OR [], [$${pushVar}])) ${whereClause}`,
+            { ...vars, [pushVar]: value }
+          );
+        } else {
+          result = await db.query(
+            `UPDATE ${target} SET ${field} = array::concat(${field} OR [], [$${pushVar}]) ${whereClause}`,
+            { ...vars, [pushVar]: value }
+          );
+        }
+      }
+    }
+    
     // Handle $pull operator (remove value from array)
     if (updateOp.$pull) {
       for (const [field, value] of Object.entries(updateOp.$pull)) {
         const pullVar = 'pullVal';
         result = await db.query(
-          `UPDATE ${target} SET ${field} -= $${pullVar} ${whereClause}`,
+          `UPDATE ${target} SET ${field} = (${field} OR []) - [$${pullVar}] ${whereClause}`,
           { ...vars, [pullVar]: value }
         );
       }
@@ -289,7 +314,7 @@ class SurrealAdapter {
     }
     
     // Handle direct merge (no operator, just data — backwards compat)
-    if (!updateOp.$set && !updateOp.$inc && !updateOp.$pull) {
+    if (!updateOp.$set && !updateOp.$inc && !updateOp.$pull && !updateOp.$addToSet && !updateOp.$push) {
       result = await db.query(
         `UPDATE ${target} MERGE $mergeData ${whereClause}`,
         { ...vars, mergeData: updateOp }
@@ -343,7 +368,7 @@ export async function getUserCount(): Promise<number> {
 }
 
 export interface IUser { id?: string; _id?: string; username: string; email: string; password?: string; role: string; avatar?: string; followedCollections?: string[]; accessibleFolders?: string[]; watchLater?: string[]; createdAt?: Date; }
-export interface IFolder { id?: string; _id?: string; name: string; createdAt?: Date; }
+export interface IFolder { id?: string; _id?: string; name: string; description?: string; profileImageUrl?: string; bannerImageUrl?: string; createdAt?: Date; }
 export interface ICollection { id?: string; _id?: string; folderId: string; name: string; description?: string; profileImageUrl?: string; bannerImageUrl?: string; createdAt?: Date; }
 export interface ISeason { id?: string; _id?: string; collectionId: string; name: string; createdAt?: Date; }
 export interface IVideo { id?: string; _id?: string; collectionId: string; seasonId?: string; title: string; description?: string; filename: string; duration?: string; fileSize?: number; size?: number; thumbnailUrl?: string; subtitleUrl?: string; subtitles?: string[]; viewCount: number; status: string; error?: string; md5?: string; type?: string; createdAt?: Date; }

@@ -50,7 +50,7 @@ const AdminUsersPage: React.FC = () => {
     try {
       const token = sessionStorage.getItem('prism_token') || localStorage.getItem('prism_token');
       const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
-      const res = await fetch('/api/content/folders', { headers });
+      const res = await fetch('/api/admin/folders', { headers });
       if (res.ok) setFolders(await res.json());
     } catch (err) {
       console.error(err);
@@ -207,22 +207,28 @@ const AdminUsersPage: React.FC = () => {
               <p>Select which folders this user can access. If none are selected, the user can access all folders.</p>
               
               <div style={{ display: 'flex', flexDirection: 'column' }}>
-                {folders.map(folder => {
-                  const isSelected = selectedFolders.includes(folder._id);
-                  return (
-                    <div 
-                      key={folder._id}
-                      className={`folder-checkbox-item ${isSelected ? 'selected' : 'unselected'}`}
-                      onClick={() => toggleFolderSelection(folder._id)}
-                    >
-                      <div className={`custom-checkbox ${isSelected ? 'selected' : 'unselected'}`}>
-                        {isSelected && <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>}
+                {folders.length === 0 ? (
+                  <div style={{ padding: '16px', textAlign: 'center', color: '#888', fontStyle: 'italic', background: 'rgba(255,255,255,0.02)', borderRadius: '8px', marginTop: '12px' }}>
+                    No folders have been created yet. Please create folders in the Manage Content section first.
+                  </div>
+                ) : (
+                  folders.map(folder => {
+                    const isSelected = selectedFolders.includes(folder._id);
+                    return (
+                      <div 
+                        key={folder._id}
+                        className={`folder-checkbox-item ${isSelected ? 'selected' : 'unselected'}`}
+                        onClick={() => toggleFolderSelection(folder._id)}
+                      >
+                        <div className={`custom-checkbox ${isSelected ? 'selected' : 'unselected'}`}>
+                          {isSelected && <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>}
+                        </div>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={isSelected ? '#00e676' : '#888'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+                        <span style={{ fontWeight: 600, color: '#fff', fontSize: '14px' }}>{folder.name}</span>
                       </div>
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={isSelected ? '#00e676' : '#888'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
-                      <span style={{ fontWeight: 600, color: '#fff', fontSize: '14px' }}>{folder.name}</span>
-                    </div>
-                  );
-                })}
+                    );
+                  })
+                )}
               </div>
               
               {modalError && <div style={{ color: '#ff4444', fontSize: '13px', marginTop: '12px' }}>{modalError}</div>}

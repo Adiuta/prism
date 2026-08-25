@@ -25,4 +25,5 @@ dist-ssr
 
 # Database and Uploads
 server/db/*.db
+server/db/surreal_secure_data/
 server/uploads/

@@ -13,6 +13,8 @@ const gradients = [
   'linear-gradient(135deg, #6366f1, #8b5cf6)',
 ];
 
+import './admin/AdminPages.css';
+
 const BrowsePage: React.FC = () => {
   const [folders, setFolders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -41,14 +43,15 @@ const BrowsePage: React.FC = () => {
           <p>No folders available. Ask your admin for access.</p>
         </div>
       ) : (
-        <div className="browse-grid">
+        <div className="channel-grid">
           {folders.map((folder, i) => (
-            <div key={folder._id} className="browse-card" style={{ animationDelay: `${i * 0.08}s`, cursor: 'pointer' }} onClick={() => navigate(`/folder/${folder._id}`)}>
-              <div className="browse-card-bg" style={{ background: gradients[i % gradients.length] }} />
-              <div className="browse-card-overlay">
-                <div className="browse-card-label">FOLDER</div>
-                <div className="browse-card-title">{folder.name}</div>
-                {folder.description && <div className="browse-card-viewers">{folder.description}</div>}
+            <div key={folder._id} className="channel-card" onClick={() => navigate(`/folder/${folder._id}`)}>
+              <div 
+                className={`channel-card-banner ${!folder.bannerImageUrl ? 'default-bg' : ''}`}
+                style={folder.bannerImageUrl ? { backgroundImage: `url(${folder.bannerImageUrl})` } : {}}
+              />
+              <div className="channel-card-content" style={{ textAlign: 'center', paddingTop: '24px', paddingBottom: '24px', display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '80px', boxSizing: 'border-box' }}>
+                <h3 style={{ margin: 0, fontSize: '18px' }}>{folder.name}</h3>
               </div>
             </div>
           ))}

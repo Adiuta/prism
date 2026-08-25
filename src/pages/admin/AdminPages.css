@@ -914,7 +914,8 @@
 
 /* NEW UPLOAD & GRID UI */
 .admin-grid-layout { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
-.admin-card-elegant { background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 12px; transition: transform 0.2s, box-shadow 0.2s; cursor: pointer; position: relative; }
+.admin-card-elegant { background: linear-gradient(145deg, #1f1f23, #151518); border: 1px solid rgba(255, 255, 255, 0.03); border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 12px; transition: transform 0.2s, box-shadow 0.2s; cursor: pointer; position: relative; overflow: hidden; }
+.admin-card-elegant::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 100%; background: radial-gradient(ellipse at top left, rgba(179, 136, 255, 0.15) 0%, transparent 60%); pointer-events: none; }
 .admin-card-elegant:hover { transform: translateY(-4px); box-shadow: 0 12px 24px rgba(0,0,0,0.4); border-color: #444; }
 .admin-card-elegant h3 { margin: 0; font-size: 18px; color: #fff; font-weight: 700; }
 .admin-card-elegant p { margin: 0; color: #888; font-size: 13px; }
@@ -931,3 +932,22 @@
 .subtitle-btn.active { border-color: #b388ff; color: #b388ff; background: rgba(179, 136, 255, 0.1); }
 .remove-file-btn { background: rgba(255, 68, 68, 0.1); color: #ff4444; border: none; width: 28px; height: 28px; border-radius: 6px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .remove-file-btn:hover { background: rgba(255, 68, 68, 0.2); }
+
+
+/* Channel Cards */
+.channel-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 24px; }
+.channel-card { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; overflow: hidden; cursor: pointer; transition: all 0.2s ease; position: relative; }
+.channel-card:hover { transform: translateY(-4px); border-color: rgba(255,255,255,0.2); box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
+.channel-card:hover .admin-card-actions { opacity: 1; }
+.channel-card-banner { height: 120px; background-color: #2a2a2a; position: relative; display: flex; align-items: flex-end; padding: 16px; }
+.channel-card-banner.default-bg { background: linear-gradient(135deg, #1e1e24 0%, #111114 100%); border-bottom: 1px solid rgba(255,255,255,0.03); }
+.channel-card-banner.default-bg::before { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-image: radial-gradient(circle at 0% 0%, rgba(0, 230, 118, 0.1) 0%, transparent 50%), radial-gradient(circle at 100% 100%, rgba(179, 136, 255, 0.08) 0%, transparent 50%); pointer-events: none; }
+
+.channel-card-profile { width: 64px; height: 64px; border-radius: 50%; border: 4px solid #1e1e1e; overflow: hidden; background: #333; position: absolute; bottom: -32px; left: 16px; }
+.channel-card-profile.default-profile { background: linear-gradient(135deg, #2196f3, #00e676); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.2), 0 4px 12px rgba(0,0,0,0.3); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 700; text-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+.channel-card-profile img { width: 100%; height: 100%; object-fit: cover; }
+.channel-card-content { padding: 48px 16px 16px 16px; }
+.channel-header-row { display: flex; justify-content: space-between; align-items: flex-start; }
+.channel-card-content h3 { margin: 0 0 8px 0; font-size: 16px; color: #fff; }
+.channel-folder-badge { font-size: 11px; padding: 4px 8px; background: rgba(255,255,255,0.1); border-radius: 12px; color: #ccc; white-space: nowrap; }
+.channel-description { margin: 0; font-size: 13px; color: #888; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }

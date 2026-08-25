@@ -1,0 +1,9 @@
+InternalError: Found field '`$addToSet`', but no such field exists for table 'users'
+InternalError: Found field '`$addToSet`', but no such field exists for table 'users'
+    at createServerError (file:///C:/Users/ThinkPad/Documents/code/prism/node_modules/surrealdb/dist/surrealdb.mjs:7239:27)
+    at parseQueryError (file:///C:/Users/ThinkPad/Documents/code/prism/node_modules/surrealdb/dist/surrealdb.mjs:7266:9)
+    at NodeEngine.query (file:///C:/Users/ThinkPad/Documents/code/prism/node_modules/surrealdb/dist/surrealdb.mjs:7502:25)
+    at async file:///C:/Users/ThinkPad/Documents/code/prism/node_modules/surrealdb/dist/surrealdb.mjs:4362:21
+    at async RetryContext.run (file:///C:/Users/ThinkPad/Documents/code/prism/node_modules/surrealdb/dist/surrealdb.mjs:3689:11)
+    at async SurrealAdapter.update (C:\Users\ThinkPad\Documents\code\prism\server\db\index.ts:315:16)
+    at async <anonymous> (C:\Users\ThinkPad\Documents\code\prism\server\routes\content.ts:335:5)
