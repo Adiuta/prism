@@ -4,10 +4,16 @@
 }
 
 .main-content {
+  transition: margin-left 0.2s ease;
   margin-left: var(--sidebar-width);
   margin-top: var(--topbar-height);
   flex: 1;
   min-height: calc(100vh - var(--topbar-height));
   padding: 24px;
   animation: fadeIn 0.3s ease;
+}
+
+
+.layout-collapsed .main-content {
+  margin-left: 72px;
 }

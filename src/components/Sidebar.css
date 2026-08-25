@@ -136,3 +136,31 @@
 .sidebar-bottom-spacer {
   flex: 1;
 }
+
+/* Collapsed State */
+.sidebar {
+  transition: width 0.2s ease;
+  overflow-x: hidden;
+}
+.sidebar-collapsed {
+  width: 72px;
+}
+.sidebar-collapsed .sidebar-nav-item,
+.sidebar-collapsed .sidebar-channel-item {
+  justify-content: center;
+  padding: 12px 0;
+}
+.sidebar-collapsed svg {
+  margin: 0;
+}
+.sidebar-collapsed .sidebar-label,
+.sidebar-collapsed .sidebar-section-title,
+.sidebar-collapsed .sidebar-view-all {
+  display: none;
+}
+.sidebar-collapsed .sidebar-channel-avatar {
+  margin: 0;
+}
+.sidebar-nav-item svg {
+  min-width: 20px;
+}

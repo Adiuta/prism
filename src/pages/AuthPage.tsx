@@ -2,12 +2,13 @@ import React, { useState, useEffect } from 'react';
 import './AuthPage.css';
 
 interface AuthPageProps {
-  onLogin: (user: { username: string; email: string; role: string }, token: string) => void;
+  onLogin: (user: { username: string; email: string; role: string }, token: string, rememberMe: boolean) => void;
 }
 
 const AuthPage: React.FC<AuthPageProps> = ({ onLogin }) => {
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [isFirstUser, setIsFirstUser] = useState(false);
@@ -81,7 +82,7 @@ const AuthPage: React.FC<AuthPageProps> = ({ onLogin }) => {
           return;
         }
 
-        onLogin(data.user, data.token);
+        onLogin(data.user, data.token, rememberMe);
       } else {
         if (!formData.email.trim()) {
           setError('Email is required');
@@ -110,7 +111,7 @@ const AuthPage: React.FC<AuthPageProps> = ({ onLogin }) => {
           return;
         }
 
-        onLogin(data.user, data.token);
+        onLogin(data.user, data.token, rememberMe);
       }
     } catch (err) {
       setError('Cannot connect to server. Make sure the backend is running.');
@@ -258,7 +259,11 @@ const AuthPage: React.FC<AuthPageProps> = ({ onLogin }) => {
           {mode === 'login' && (
             <div className="auth-options">
               <label className="auth-remember">
-                <input type="checkbox" />
+                <input 
+                  type="checkbox" 
+                  checked={rememberMe}
+                  onChange={(e) => setRememberMe(e.target.checked)}
+                />
                 Remember me
               </label>
               <button type="button" className="auth-forgot">Forgot password?</button>

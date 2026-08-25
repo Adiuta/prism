@@ -1,46 +1,54 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
-import { config } from '../config';
-import { usersDb, IUser } from '../db';
+import { config } from '../config.js';
+import { db, IUser } from '../db/index.js';
 
-// Extend Express Request type to include user
 export interface AuthRequest extends Request {
   user?: Omit<IUser, 'password'>;
 }
 
-// Verify JWT token and attach user to request
 export async function authMiddleware(
   req: AuthRequest,
   res: Response,
   next: NextFunction
 ): Promise<void> {
   try {
-    const authHeader = req.headers.authorization;
+    let token = '';
 
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      token = authHeader.split(' ')[1];
+    } else if (req.query.token && typeof req.query.token === 'string') {
+      token = req.query.token;
+    }
+
+    if (!token) {
       res.status(401).json({ error: 'Access denied. No token provided.' });
       return;
     }
 
-    const token = authHeader.split(' ')[1];
     const decoded = jwt.verify(token, config.jwtSecret) as { userId: string };
 
-    const user = await usersDb.findOne({ _id: decoded.userId }) as IUser | null;
-    if (!user) {
+    const targetId = decoded.userId.includes(':') ? decoded.userId : `users:${decoded.userId}`;
+    const userResult = await db.query(`SELECT * FROM ${targetId}`);
+    
+    if (!Array.isArray(userResult[0]) || userResult[0].length === 0) {
       res.status(401).json({ error: 'Invalid token. User not found.' });
       return;
     }
+    
+    const user = userResult[0][0];
 
-    // Attach user without password
     const { password, ...safeUser } = user;
+    safeUser._id = safeUser.id; // Map id to _id
     req.user = safeUser;
     next();
   } catch (err) {
-    res.status(401).json({ error: 'Invalid or expired token.' });
+    console.error('Auth middleware error:', err);
+    res.status(401).json({ error: 'Invalid or expired token.', detail: err.message, stack: err.stack });
   }
 }
 
-// Admin-only middleware (must be used after authMiddleware)
 export function adminOnly(
   req: AuthRequest,
   res: Response,

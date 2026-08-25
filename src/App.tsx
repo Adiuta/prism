@@ -1,18 +1,25 @@
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { NotificationProvider } from './contexts/NotificationContext';
+import GlobalNotifications from './components/GlobalNotifications';
 import MainLayout from './components/MainLayout';
 import AuthPage from './pages/AuthPage';
 import HomePage from './pages/HomePage';
 import ChannelPage from './pages/ChannelPage';
 import PlayerPage from './pages/PlayerPage';
 import BrowsePage from './pages/BrowsePage';
+import FolderPage from './pages/FolderPage';
 import TrendingPage from './pages/TrendingPage';
 import LibraryPage from './pages/LibraryPage';
 import ShortsPage from './pages/ShortsPage';
 import MyFeedsPage from './pages/MyFeedsPage';
 import WatchHistoryPage from './pages/WatchHistoryPage';
 import WatchLaterPage from './pages/WatchLaterPage';
-import AdminDashboardPage from './pages/AdminDashboardPage';
+import AdminOverviewPage from './pages/admin/AdminOverviewPage';
+import AdminUsersPage from './pages/admin/AdminUsersPage';
+import AdminContentPage from './pages/admin/AdminContentPage';
+import AdminChannelsPage from './pages/admin/AdminChannelsPage';
+import GlobalUploadManager from './components/GlobalUploadManager';
 
 interface User {
   _id?: string;
@@ -20,6 +27,7 @@ interface User {
   email: string;
   role: string;
   avatar?: string;
+  followedCollections?: string[];
 }
 
 const App: React.FC = () => {
@@ -28,6 +36,7 @@ const App: React.FC = () => {
 
   const handleLogout = () => {
     localStorage.removeItem('prism_token');
+    sessionStorage.removeItem('prism_token');
     setUser(null);
   };
 
@@ -43,7 +52,7 @@ const App: React.FC = () => {
       return response;
     };
 
-    const token = localStorage.getItem('prism_token');
+    const token = localStorage.getItem('prism_token') || sessionStorage.getItem('prism_token');
     if (!token) {
       setIsLoading(false);
       return;
@@ -61,6 +70,7 @@ const App: React.FC = () => {
       })
       .catch(() => {
         localStorage.removeItem('prism_token');
+        sessionStorage.removeItem('prism_token');
       })
       .finally(() => {
         setIsLoading(false);
@@ -71,8 +81,14 @@ const App: React.FC = () => {
     };
   }, []);
 
-  const handleLogin = (loggedInUser: User, token: string) => {
-    localStorage.setItem('prism_token', token);
+  const handleLogin = (loggedInUser: User, token: string, rememberMe: boolean) => {
+    if (loggedInUser.role === 'admin' || !rememberMe) {
+      sessionStorage.setItem('prism_token', token);
+      localStorage.removeItem('prism_token');
+    } else {
+      localStorage.setItem('prism_token', token);
+      sessionStorage.removeItem('prism_token');
+    }
     setUser(loggedInUser);
   };
 
@@ -101,6 +117,9 @@ const App: React.FC = () => {
   }
 
   return (
+    <>
+      <NotificationProvider>
+      <GlobalUploadManager />
     <BrowserRouter>
       <Routes>
         {!user ? (
@@ -108,27 +127,44 @@ const App: React.FC = () => {
             <Route path="/auth" element={<AuthPage onLogin={handleLogin} />} />
             <Route path="*" element={<Navigate to="/auth" replace />} />
           </>
+        ) : user.role === 'admin' ? (
+          <>
+            <Route element={<MainLayout user={user} onLogout={handleLogout} />}>
+              <Route path="/admin" element={<Navigate to="/admin/overview" replace />} />
+              <Route path="/admin/overview" element={<AdminOverviewPage />} />
+              <Route path="/admin/users" element={<AdminUsersPage />} />
+              <Route path="/admin/content" element={<AdminContentPage />} />
+              <Route path="/admin/channels" element={<AdminChannelsPage />} />
+            </Route>
+            <Route path="*" element={<Navigate to="/admin/overview" replace />} />
+          </>
         ) : (
           <>
             <Route element={<MainLayout user={user} onLogout={handleLogout} />}>
-              <Route path="/" element={user.role === 'admin' ? <Navigate to="/admin" replace /> : <HomePage />} />
-              <Route path="/admin" element={user.role === 'admin' ? <AdminDashboardPage /> : <Navigate to="/" replace />} />
+              <Route path="/" element={<HomePage />} />
               <Route path="/channel-page" element={<ChannelPage />} />
-              <Route path="/player-page" element={<PlayerPage />} />
+              <Route path="/channel/:id" element={<ChannelPage />} />
+              <Route path="/watch/:videoId" element={<PlayerPage />} />
               <Route path="/browse" element={<BrowsePage />} />
+              <Route path="/folder/:folderId" element={<FolderPage />} />
               <Route path="/trending" element={<TrendingPage />} />
               <Route path="/library" element={<LibraryPage />} />
               <Route path="/short" element={<ShortsPage />} />
+        <Route path="/short/:id" element={<ShortsPage />} />
               <Route path="/my-feeds" element={<MyFeedsPage />} />
               <Route path="/watch-history" element={<WatchHistoryPage />} />
               <Route path="/watch-later" element={<WatchLaterPage />} />
             </Route>
+            <Route path="/admin" element={<Navigate to="/" replace />} />
             <Route path="/auth" element={<Navigate to="/" replace />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </>
         )}
       </Routes>
     </BrowserRouter>
+    <GlobalNotifications />
+    </NotificationProvider>
+    </>
   );
 };
 

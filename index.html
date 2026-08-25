@@ -9,7 +9,16 @@
     <meta property="og:title" content="Prism — Video Streaming Platform" />
     <meta property="og:description" content="Watch, share, and discover videos on Prism." />
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
-  </head>
+  
+    <script>
+      window.addEventListener('error', function(event) {
+        document.body.innerHTML += '<div style="position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(200,0,0,0.9);color:white;z-index:999999;padding:20px;font-family:monospace;white-space:pre-wrap;overflow:auto;"><h1>Global Error:</h1>' + event.error.stack + '</div>';
+      });
+      window.addEventListener('unhandledrejection', function(event) {
+        document.body.innerHTML += '<div style="position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(200,0,0,0.9);color:white;z-index:999999;padding:20px;font-family:monospace;white-space:pre-wrap;overflow:auto;"><h1>Unhandled Promise:</h1>' + event.reason.stack + '</div>';
+      });
+    </script>
+</head>
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>

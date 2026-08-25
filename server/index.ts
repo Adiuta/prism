@@ -8,6 +8,7 @@ const __dirname = path.dirname(__filename);
 import { config } from './config';
 import authRoutes from './routes/auth';
 import adminRoutes from './routes/admin';
+import { initSecureDB } from './db/index.js';
 
 const app = express();
 
@@ -24,6 +25,7 @@ app.use('/server', (_req, res) => {
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 app.use('/api/auth', authRoutes);
+
 app.use('/api/admin', adminRoutes);
 
 // ─── Health check ───────────────────────────────────────────────────
@@ -32,6 +34,7 @@ app.get('/api/health', (_req, res) => {
 });
 
 // ─── Start Server ───────────────────────────────────────────────────
+initSecureDB().then(() => {
 app.listen(config.port, () => {
   console.log('');
   console.log('═══════════════════════════════════════════');
@@ -42,5 +45,8 @@ app.listen(config.port, () => {
   console.log('═══════════════════════════════════════════');
   console.log('');
 });
+});
 
 export default app;
+
+
